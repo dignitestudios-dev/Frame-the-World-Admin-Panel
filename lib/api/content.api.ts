@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { API } from "./axios";
+import { analyticsKeys } from "./analytics.api";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -290,7 +291,10 @@ export const useDeletePost = () => {
       const { data } = await API.patch(`/admin/posts/${postId}/delete`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: contentKeys.all });
+      qc.invalidateQueries({ queryKey: analyticsKeys.contentTotals });
+    },
   });
 };
 
@@ -301,7 +305,10 @@ export const useBlockPost = () => {
       const { data } = await API.patch(`/admin/posts/${postId}/block`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: contentKeys.all });
+      qc.invalidateQueries({ queryKey: analyticsKeys.contentTotals });
+    },
   });
 };
 
@@ -312,7 +319,10 @@ export const useRestorePost = () => {
       const { data } = await API.patch(`/admin/posts/${postId}/restore`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: contentKeys.all });
+      qc.invalidateQueries({ queryKey: analyticsKeys.contentTotals });
+    },
   });
 };
 
@@ -323,7 +333,10 @@ export const useDeleteFrame = () => {
       const { data } = await API.patch(`/admin/frames/${frameId}/delete`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: contentKeys.all });
+      qc.invalidateQueries({ queryKey: analyticsKeys.contentTotals });
+    },
   });
 };
 
@@ -334,7 +347,10 @@ export const useBlockFrame = () => {
       const { data } = await API.patch(`/admin/frames/${frameId}/block`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: contentKeys.all });
+      qc.invalidateQueries({ queryKey: analyticsKeys.contentTotals });
+    },
   });
 };
 
@@ -345,6 +361,9 @@ export const useRestoreFrame = () => {
       const { data } = await API.patch(`/admin/frames/${frameId}/restore`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: contentKeys.all });
+      qc.invalidateQueries({ queryKey: analyticsKeys.contentTotals });
+    },
   });
 };

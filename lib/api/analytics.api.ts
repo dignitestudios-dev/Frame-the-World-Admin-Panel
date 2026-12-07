@@ -12,10 +12,23 @@ export interface AnalyticsOverview {
   totalDownloads: number;
 }
 
+export interface ContentTotals {
+  totalPictures: number;
+  totalVideos: number;
+  totalPosts: number;
+  totalFrames: number;
+}
+
 interface AnalyticsOverviewResponse {
   success: boolean;
   message: string;
   data: AnalyticsOverview;
+}
+
+interface ContentTotalsResponse {
+  success: boolean;
+  message: string;
+  data: ContentTotals;
 }
 
 export type AnalyticsPeriod = "daily" | "monthly" | "yearly";
@@ -57,6 +70,7 @@ interface DownloadsChartResponse {
 
 export const analyticsKeys = {
   overview: ["analytics", "overview"] as const,
+  contentTotals: ["analytics", "content-totals"] as const,
   activeSubscribers: (period: AnalyticsPeriod) =>
     ["analytics", "active-subscribers", period] as const,
   postsCreated: (period: AnalyticsPeriod) =>
@@ -71,6 +85,11 @@ export const analyticsKeys = {
 
 const fetchAnalyticsOverview = async (): Promise<AnalyticsOverview> => {
   const { data } = await API.get<AnalyticsOverviewResponse>("/analytics/overview");
+  return data.data;
+};
+
+const fetchContentTotals = async (): Promise<ContentTotals> => {
+  const { data } = await API.get<ContentTotalsResponse>("/analytics/content-totals");
   return data.data;
 };
 
@@ -89,6 +108,13 @@ export const useAnalyticsOverview = () =>
   useQuery({
     queryKey: analyticsKeys.overview,
     queryFn: fetchAnalyticsOverview,
+    staleTime: 1000 * 60 * 2,
+  });
+
+export const useContentTotals = () =>
+  useQuery({
+    queryKey: analyticsKeys.contentTotals,
+    queryFn: fetchContentTotals,
     staleTime: 1000 * 60 * 2,
   });
 
