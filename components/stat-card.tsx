@@ -34,7 +34,7 @@ export const StatCard = ({
       <div className="flex items-start justify-between gap-3">
         {/* Text */}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="break-words text-xs font-semibold uppercase leading-snug tracking-wider text-muted-foreground">
             {label}
           </p>
           {isLoading ? (
@@ -45,7 +45,7 @@ export const StatCard = ({
             </p>
           )}
           {description && (
-            <p className="mt-1 truncate text-xs text-muted-foreground">{description}</p>
+            <p className="mt-1 break-words text-xs leading-snug text-muted-foreground">{description}</p>
           )}
         </div>
 
