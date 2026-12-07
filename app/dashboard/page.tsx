@@ -3,61 +3,119 @@
 import {
   ArrowDownToLine,
   ArrowUp,
+  BookImage,
   FileImage,
+  Film,
+  ImageIcon,
   RefreshCw,
   ShieldCheck,
   ThumbsUp,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { StatCard, StatCardSkeleton } from "@/components/stat-card";
-import { useAnalyticsOverview } from "@/lib/api/analytics.api";
+import { StatCard } from "@/components/stat-card";
+import { useAnalyticsOverview, useContentTotals } from "@/lib/api/analytics.api";
 import { ActiveSubscribersChart } from "@/components/charts-and-graphs/ActiveSubscribersChart";
 import { PostsCreatedChart } from "@/components/charts-and-graphs/PostsCreatedChart";
 import { PostUpvotesChart } from "@/components/charts-and-graphs/PostUpvotesChart";
 import { PostDownloadsChart } from "@/components/charts-and-graphs/PostDownloadsChart";
 
-const STAT_CARDS = [
-  {
-    key: "totalUsers" as const,
-    label: "Total Users",
-    description: "All registered accounts",
-    icon: Users,
-  },
-  {
-    key: "verifiedAgents" as const,
-    label: "Verified Agents",
-    description: "Identity-approved agents",
-    icon: ShieldCheck,
-  },
-  {
-    key: "activeSubscribers" as const,
-    label: "Active Subscribers",
-    description: "Currently subscribed users",
-    icon: ArrowUp,
-  },
-  {
-    key: "totalPosts" as const,
-    label: "Total Posts",
-    description: "All published content",
-    icon: FileImage,
-  },
-  {
-    key: "totalUpvotes" as const,
-    label: "Total Upvotes",
-    description: "Engagement across posts",
-    icon: ThumbsUp,
-  },
-  {
-    key: "totalDownloads" as const,
-    label: "Total Downloads",
-    description: "Content downloaded",
-    icon: ArrowDownToLine,
-  },
-] as const;
-
 export default function DashboardPage() {
-  const { data, isLoading, isFetching, refetch } = useAnalyticsOverview();
+  const {
+    data: overview,
+    isLoading: overviewLoading,
+    isFetching: overviewFetching,
+    refetch: refetchOverview,
+  } = useAnalyticsOverview();
+
+  const {
+    data: contentTotals,
+    isLoading: contentTotalsLoading,
+    isFetching: contentTotalsFetching,
+    refetch: refetchContentTotals,
+  } = useContentTotals();
+
+  const isFetching = overviewFetching || contentTotalsFetching;
+
+  const statCards = [
+    {
+      key: "totalUsers",
+      label: "Total Users",
+      value: overview?.totalUsers ?? 0,
+      description: "All registered accounts",
+      icon: Users,
+      isLoading: overviewLoading,
+    },
+    {
+      key: "verifiedAgents",
+      label: "Verified Agents",
+      value: overview?.verifiedAgents ?? 0,
+      description: "Identity-approved agents",
+      icon: ShieldCheck,
+      isLoading: overviewLoading,
+    },
+    {
+      key: "activeSubscribers",
+      label: "Active Subscribers",
+      value: overview?.activeSubscribers ?? 0,
+      description: "Currently subscribed users",
+      icon: ArrowUp,
+      isLoading: overviewLoading,
+    },
+    {
+      key: "totalPosts",
+      label: "Total Posts",
+      value: contentTotals?.totalPosts ?? overview?.totalPosts ?? 0,
+      description: "All published content",
+      icon: FileImage,
+      isLoading: contentTotalsLoading && overviewLoading,
+    },
+    {
+      key: "totalPictures",
+      label: "Total Pictures",
+      value: contentTotals?.totalPictures ?? 0,
+      description: "Uploaded photo media",
+      icon: ImageIcon,
+      isLoading: contentTotalsLoading,
+    },
+    {
+      key: "totalVideos",
+      label: "Total Videos",
+      value: contentTotals?.totalVideos ?? 0,
+      description: "Uploaded video media",
+      icon: Film,
+      isLoading: contentTotalsLoading,
+    },
+    {
+      key: "totalFrames",
+      label: "Total Frames",
+      value: contentTotals?.totalFrames ?? 0,
+      description: "All created frames",
+      icon: BookImage,
+      isLoading: contentTotalsLoading,
+    },
+    {
+      key: "totalUpvotes",
+      label: "Total Upvotes",
+      value: overview?.totalUpvotes ?? 0,
+      description: "Engagement across posts",
+      icon: ThumbsUp,
+      isLoading: overviewLoading,
+    },
+    {
+      key: "totalDownloads",
+      label: "Total Downloads",
+      value: overview?.totalDownloads ?? 0,
+      description: "Content downloaded",
+      icon: ArrowDownToLine,
+      isLoading: overviewLoading,
+    },
+  ];
+
+  const handleRefresh = () => {
+    refetchOverview();
+    refetchContentTotals();
+  };
 
   return (
     <div className="space-y-6 p-6">
@@ -72,7 +130,7 @@ export default function DashboardPage() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => refetch()}
+          onClick={handleRefresh}
           disabled={isFetching}
           className="gap-2"
         >
@@ -83,18 +141,17 @@ export default function DashboardPage() {
 
       {/* Stat grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
-        {isLoading
-          ? Array.from({ length: 6 }).map((_, i) => <StatCardSkeleton key={i} />)
-          : STAT_CARDS.map(({ key, label, description, icon }) => (
-              <StatCard
-                key={key}
-                label={label}
-                value={data?.[key] ?? 0}
-                description={description}
-                icon={icon}
-                gradient
-              />
-            ))}
+        {statCards.map(({ key, label, value, description, icon, isLoading }) => (
+          <StatCard
+            key={key}
+            label={label}
+            value={value}
+            description={description}
+            icon={icon}
+            isLoading={isLoading}
+            gradient
+          />
+        ))}
       </div>
 
       {/* Charts */}

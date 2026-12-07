@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ShieldCheck, Images, BookImage, RefreshCw,
-  ChevronLeft, ChevronRight, Lock, Globe, ImageIcon,
+  ChevronLeft, ChevronRight, Lock, Globe, ImageIcon, Film,
   CheckCircle2, Clock, Search, X, Filter, MoreVertical, Trash2, Ban, Undo,
 } from "lucide-react";
 import Lightbox from "yet-another-react-lightbox";
@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { StatCard, StatCardSkeleton } from "@/components/stat-card";
+import { StatCard } from "@/components/stat-card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -32,7 +32,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { cn, formatStatusLabel } from "@/lib/utils";
-import { PostMediaCover, postToSlide, lightboxVideoOptions } from "@/components/post-media";
+import { PostMediaCover, PostMediaCountBadge, postToSlides, lightboxVideoOptions } from "@/components/post-media";
+import { useContentTotals } from "@/lib/api/analytics.api";
 import {
   usePosts,
   useFrames,
@@ -289,6 +290,11 @@ function PostCard({
             </Badge>
           )}
         </div>
+
+        {/* Media count badge (Images / Videos / Both) */}
+        <div className="absolute right-2 top-2">
+          <PostMediaCountBadge post={post} />
+        </div>
       </div>
 
       {/* Meta */}
@@ -508,10 +514,17 @@ export default function ContentModerationPage() {
     refetch: refetchFrames,
   } = useFrames(framesParams);
 
+  const {
+    data: contentTotals,
+    isLoading: contentTotalsLoading,
+    isFetching: contentTotalsFetching,
+    refetch: refetchContentTotals,
+  } = useContentTotals();
+
   const posts = postsData?.data?.posts ?? [];
   const frames = framesData?.data?.frames ?? [];
   const isLoading = postsLoading || framesLoading;
-  const isFetching = postsFetching || framesFetching;
+  const isFetching = postsFetching || framesFetching || contentTotalsFetching;
 
   const { mutateAsync: deleteFrame, isPending: isDeletingFrame } = useDeleteFrame();
   const { mutateAsync: blockFrame, isPending: isBlockingFrame } = useBlockFrame();
@@ -546,7 +559,20 @@ export default function ContentModerationPage() {
   const clearFrameFilters = () => { setFrameFilter("all"); setFrameSearch(""); };
 
   const validFilteredPosts = filteredPosts.filter((p) => Boolean(getPostMedia(p)?.location));
-  const slides = validFilteredPosts.map(postToSlide);
+  const postStartIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    let currentIdx = 0;
+    for (const post of validFilteredPosts) {
+      map.set(post._id, currentIdx);
+      const postSlides = postToSlides(post);
+      currentIdx += postSlides.length > 0 ? postSlides.length : 1;
+    }
+    return map;
+  }, [validFilteredPosts]);
+
+  const slides = useMemo(() => {
+    return validFilteredPosts.flatMap((post) => postToSlides(post));
+  }, [validFilteredPosts]);
 
   return (
     <div className="space-y-6 p-6">
@@ -578,7 +604,7 @@ export default function ContentModerationPage() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => { refetchPosts(); refetchFrames(); }}
+          onClick={() => { refetchPosts(); refetchFrames(); refetchContentTotals(); }}
           disabled={isFetching}
           className="gap-2"
         >
@@ -588,41 +614,50 @@ export default function ContentModerationPage() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {isLoading ? (
-          <>
-            <StatCardSkeleton />
-            <StatCardSkeleton />
-            <StatCardSkeleton />
-          </>
-        ) : (
-          <>
-            <StatCard
-              label="Total Posts"
-              value={postsData?.data?.pagination?.totalItems ?? 0}
-              description="All user-uploaded posts"
-              icon={Images}
-              gradient
-            />
-            <StatCard
-              label="Total Frames"
-              value={framesData?.data?.pagination?.totalItems ?? 0}
-              description="All created frames"
-              icon={BookImage}
-              gradient
-            />
-            <StatCard
-              label="Total Content"
-              value={
-                (postsData?.data?.pagination?.totalItems ?? 0) +
-                (framesData?.data?.pagination?.totalItems ?? 0)
-              }
-              description="Posts + frames combined"
-              icon={ShieldCheck}
-              gradient
-            />
-          </>
-        )}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <StatCard
+          label="Total Posts"
+          value={contentTotals?.totalPosts ?? postsData?.data?.pagination?.totalItems ?? 0}
+          description="All user-uploaded posts"
+          icon={Images}
+          isLoading={contentTotalsLoading && postsLoading}
+          gradient
+        />
+        <StatCard
+          label="Total Pictures"
+          value={contentTotals?.totalPictures ?? 0}
+          description="Uploaded photo media"
+          icon={ImageIcon}
+          isLoading={contentTotalsLoading}
+          gradient
+        />
+        <StatCard
+          label="Total Videos"
+          value={contentTotals?.totalVideos ?? 0}
+          description="Uploaded video media"
+          icon={Film}
+          isLoading={contentTotalsLoading}
+          gradient
+        />
+        <StatCard
+          label="Total Frames"
+          value={contentTotals?.totalFrames ?? framesData?.data?.pagination?.totalItems ?? 0}
+          description="All created frames"
+          icon={BookImage}
+          isLoading={contentTotalsLoading && framesLoading}
+          gradient
+        />
+        <StatCard
+          label="Total Content"
+          value={
+            (contentTotals?.totalPosts ?? postsData?.data?.pagination?.totalItems ?? 0) +
+            (contentTotals?.totalFrames ?? framesData?.data?.pagination?.totalItems ?? 0)
+          }
+          description="Posts + frames combined"
+          icon={ShieldCheck}
+          isLoading={contentTotalsLoading && isLoading}
+          gradient
+        />
       </div>
 
       {/* Content tabs */}
@@ -691,7 +726,7 @@ export default function ContentModerationPage() {
             ) : (
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                 {filteredPosts.map((post) => {
-                  const slideIdx = validFilteredPosts.findIndex((v) => v._id === post._id);
+                  const slideIdx = postStartIndexMap.get(post._id);
                   return (
                     <PostCard
                       key={post._id}
@@ -699,7 +734,7 @@ export default function ContentModerationPage() {
                       postTab={postFilter}
                       onAction={handlePostAction}
                       onView={() => {
-                        if (slideIdx >= 0) setLightboxIndex(slideIdx);
+                        if (slideIdx !== undefined && slideIdx >= 0) setLightboxIndex(slideIdx);
                       }}
                     />
                   );

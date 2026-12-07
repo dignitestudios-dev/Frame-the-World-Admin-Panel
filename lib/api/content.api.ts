@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { API } from "./axios";
+import { analyticsKeys } from "./analytics.api";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -74,6 +75,51 @@ export function getPostMedia(post: Post): ContentMedia | null {
     return post.media[0] ?? null;
   }
   return post.media;
+}
+
+export function getAllPostMedia(post: Post): ContentMedia[] {
+  if (!post.media) return [];
+  if (Array.isArray(post.media)) {
+    return post.media.filter((m): m is ContentMedia => Boolean(m?.location));
+  }
+  return post.media.location ? [post.media] : [];
+}
+
+export function isMediaItemVideo(media?: ContentMedia | null, fallbackMediaType?: string): boolean {
+  if (!media) return false;
+  return (
+    media.type === "video" ||
+    fallbackMediaType === "video" ||
+    Boolean(media.mimetype?.startsWith("video/")) ||
+    media.location?.toLowerCase().endsWith(".mp4") ||
+    media.location?.toLowerCase().endsWith(".mov") ||
+    media.location?.toLowerCase().endsWith(".webm") ||
+    false
+  );
+}
+
+export function getPostMediaCount(post: Post): {
+  images: number;
+  videos: number;
+  total: number;
+} {
+  const items = getAllPostMedia(post);
+  if (items.length === 0) {
+    return { images: 0, videos: 0, total: 0 };
+  }
+
+  let images = 0;
+  let videos = 0;
+
+  for (const item of items) {
+    if (isMediaItemVideo(item, post.mediaType)) {
+      videos++;
+    } else {
+      images++;
+    }
+  }
+
+  return { images, videos, total: items.length };
 }
 
 export function getPostMediaUrl(post: Post): { previewUrl: string; fullUrl: string; isVideo: boolean } | null {
@@ -245,7 +291,10 @@ export const useDeletePost = () => {
       const { data } = await API.patch(`/admin/posts/${postId}/delete`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: contentKeys.all });
+      qc.invalidateQueries({ queryKey: analyticsKeys.contentTotals });
+    },
   });
 };
 
@@ -256,7 +305,10 @@ export const useBlockPost = () => {
       const { data } = await API.patch(`/admin/posts/${postId}/block`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: contentKeys.all });
+      qc.invalidateQueries({ queryKey: analyticsKeys.contentTotals });
+    },
   });
 };
 
@@ -267,7 +319,10 @@ export const useRestorePost = () => {
       const { data } = await API.patch(`/admin/posts/${postId}/restore`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: contentKeys.all });
+      qc.invalidateQueries({ queryKey: analyticsKeys.contentTotals });
+    },
   });
 };
 
@@ -278,7 +333,10 @@ export const useDeleteFrame = () => {
       const { data } = await API.patch(`/admin/frames/${frameId}/delete`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: contentKeys.all });
+      qc.invalidateQueries({ queryKey: analyticsKeys.contentTotals });
+    },
   });
 };
 
@@ -289,7 +347,10 @@ export const useBlockFrame = () => {
       const { data } = await API.patch(`/admin/frames/${frameId}/block`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: contentKeys.all });
+      qc.invalidateQueries({ queryKey: analyticsKeys.contentTotals });
+    },
   });
 };
 
@@ -300,6 +361,9 @@ export const useRestoreFrame = () => {
       const { data } = await API.patch(`/admin/frames/${frameId}/restore`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: contentKeys.all });
+      qc.invalidateQueries({ queryKey: analyticsKeys.contentTotals });
+    },
   });
 };
